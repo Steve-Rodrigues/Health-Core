@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../services/api.dart';
 import '../fitness/fitness_screen.dart';
-import '../health/health_screen.dart';
-import '../nutrition/nutrition_screen.dart';
 
-const _overviewBlue = Color(0xFF3558D4);
-const _overviewCard = Color(0xFFE0E9F8);
-const _overviewInk = Color(0xFF10213D);
-const _overviewGraph = Color(0xFF111923);
+const _overviewBlue = Color(0xFF062D63);
+const _overviewCard = Color(0xFFE5F4FF);
+const _overviewInk = Color(0xFF062D63);
+const _overviewGraph = Color(0xFF062D63);
 
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({super.key, required this.userProfile, this.apiClient});
@@ -72,7 +70,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
       _fitnessError = null;
     });
     try {
-      final workouts = await _api.getWelcomeWorkouts(_heatmapStart);
+      final workouts = await _api.getWorkoutHistory();
       final completedDays = <String>{};
       for (final workout in workouts) {
         final value = workout['completed_at'];
@@ -245,7 +243,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                         subtitle: _nutritionError != null
                             ? 'Unable to load today'
                             : _calorieSummary(_nutrition),
-                        onTap: () => _open(const NutritionScreen()),
+                        onTap: () => _open(const FitnessScreen(initialTab: 1)),
                         child: _loadingNutrition
                             ? const _TileLoading()
                             : _nutritionError != null
@@ -266,7 +264,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                         subtitle: _sleepError != null
                             ? 'Unable to load this week'
                             : _sleepSummary(_sleepHistory),
-                        onTap: () => _open(const HealthScreen()),
+                        onTap: () => _open(const FitnessScreen(initialTab: 2)),
                         child: _loadingSleep
                             ? const _TileLoading()
                             : _sleepError != null
@@ -292,8 +290,12 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     ? 'Set a nightly sleep goal'
                     : '${_formatHours(sleepGoal.toDouble())} nightly sleep goal',
                 onWorkoutTap: () => _open(const FitnessScreen()),
-                onNutritionTap: () => _open(const NutritionScreen()),
-                onHealthTap: () => _open(const HealthScreen()),
+                onNutritionTap: () => _open(
+                  const FitnessScreen(initialTab: 1),
+                ),
+                onHealthTap: () => _open(
+                  const FitnessScreen(initialTab: 2),
+                ),
               ),
             ],
           ),
@@ -431,10 +433,11 @@ class _WorkoutHeatmap extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: completed
-                              ? const Color(0xFF78C878)
-                              : const Color(0xFF1A222C),
+                              ? const Color(0xFF086AC7)
+                              : const Color(0xFF8794A3),
                           borderRadius: BorderRadius.circular(3),
                         ),
+                        child: const SizedBox.expand(),
                       ),
                     ),
                   ),
@@ -692,7 +695,7 @@ class _TodaySummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
     decoration: BoxDecoration(
-      color: const Color(0xFF2445B2),
+      color: const Color(0xFF052858),
       borderRadius: BorderRadius.circular(28),
     ),
     child: Column(

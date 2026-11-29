@@ -54,7 +54,9 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome> {
                   Text(message, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () => setState(() => _profile = _loadProfile()),
+                    onPressed: () => setState(() {
+                      _profile = _loadProfile();
+                    }),
                     child: const Text('Try again'),
                   ),
                 ],

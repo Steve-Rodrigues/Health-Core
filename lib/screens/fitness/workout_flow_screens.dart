@@ -35,14 +35,12 @@ class WorkoutPlan {
   final String title;
   final int dayNumber;
   final int totalDays;
-  final String nextWorkout;
   final List<WorkoutExercise> exercises;
 
   const WorkoutPlan({
     required this.title,
     required this.dayNumber,
     required this.totalDays,
-    required this.nextWorkout,
     required this.exercises,
   });
 }
@@ -117,7 +115,6 @@ const WorkoutPlan sampleWorkout = WorkoutPlan(
   title: 'Full Body Strength',
   dayNumber: 1,
   totalDays: 3,
-  nextWorkout: 'Day 2 · Upper Body Push',
   exercises: [
     WorkoutExercise(
       name: 'Goblet Squat',
@@ -414,7 +411,6 @@ class _WorkoutSessionScreenState
       MaterialPageRoute(
         builder: (_) => WorkoutCompleteScreen(
           summary: summary,
-          nextWorkout: widget.plan.nextWorkout,
           onWorkoutSaved: widget.onWorkoutSaved,
         ),
       ),
@@ -1016,13 +1012,11 @@ class _WorkoutSessionScreenState
 
 class WorkoutCompleteScreen extends StatefulWidget {
   final WorkoutSummary summary;
-  final String nextWorkout;
   final Future<void> Function(WorkoutSummary summary)? onWorkoutSaved;
 
   const WorkoutCompleteScreen({
     super.key,
     required this.summary,
-    required this.nextWorkout,
     this.onWorkoutSaved,
   });
 
@@ -1131,8 +1125,6 @@ class _WorkoutCompleteScreenState
             _buildRecap(),
             const SizedBox(height: 20),
             _buildNotes(),
-            const SizedBox(height: 20),
-            _buildNextWorkout(),
             const SizedBox(height: 22),
             _buildFinishButton(),
           ],
@@ -1424,61 +1416,6 @@ class _WorkoutCompleteScreenState
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildNextWorkout() {
-    return InkWell(
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Up next: ${widget.nextWorkout}'),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.25),
-          ),
-        ),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'UP NEXT',
-                    style: TextStyle(
-                      color: Color(0xFFB6D3F3),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                ],
-              ),
-            ),
-            Text(
-              widget.nextWorkout,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              color: Colors.white,
-            ),
-          ],
-        ),
       ),
     );
   }

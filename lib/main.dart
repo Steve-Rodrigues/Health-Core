@@ -7,6 +7,20 @@ import 'screens/auth/welcome_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (details) {
+    FlutterError.presentError(details);
+    return const Material(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'This screen ran into a problem. Please go back and try again.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  };
   if (SupabaseConfig.isConfigured) {
     await SupabaseConfig.initialize();
   }

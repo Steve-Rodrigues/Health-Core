@@ -485,7 +485,8 @@ class _FitnessSurveyScreenState extends State<FitnessSurveyScreen> {
           userProfile: {
             'current_weight': fitnessProfile['current_weight'],
             'goal_weight': fitnessProfile['goal_weight'],
-            'workouts_per_week_goal': fitnessProfile['workouts_per_week_goal'],
+            'workouts_per_week_goal':
+                fitnessProfile['workouts_per_week_goal'],
             'sleep_goal': fitnessProfile['sleep_goal'],
             'height': fitnessProfile['height'],
           },

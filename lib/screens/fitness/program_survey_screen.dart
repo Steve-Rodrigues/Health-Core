@@ -10,10 +10,10 @@ class ProgramSurveyScreen extends StatefulWidget {
 }
 
 class _ProgramSurveyScreenState extends State<ProgramSurveyScreen> {
-  static const Color primaryColor = Color(0xFF0756A8);
-  static const Color backgroundColor = Color(0xFFF5F7F2);
-  static const Color textColor = Color(0xFF001D4B);
-  static const Color borderColor = Color(0xFFE2E8DE);
+  static const Color primaryColor = Color(0xFF086AC7);
+  static const Color backgroundColor = Color(0xFFF2F7FC);
+  static const Color textColor = Color(0xFF062D63);
+  static const Color borderColor = Color(0xFFC2DFF2);
 
   // Values match Survey_Results_In on the backend.
   static const _goals = {
@@ -118,6 +118,7 @@ class _ProgramSurveyScreenState extends State<ProgramSurveyScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+          color: Color(0xFF062D63),
           onPressed: _goBack,
         ),
         title: const Text(
@@ -233,7 +234,7 @@ class _ProgramSurveyScreenState extends State<ProgramSurveyScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: selected ? const Color(0xFFE5F0FB) : Colors.white,
+        color: selected ? const Color(0xFFE5F4FF) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -414,7 +415,7 @@ class _ProgramSurveyScreenState extends State<ProgramSurveyScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5F0FB),
+                  color: const Color(0xFFE5F4FF),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

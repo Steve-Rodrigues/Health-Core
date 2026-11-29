@@ -5,6 +5,9 @@ import 'package:healthcore/screens/auth/authenticated_home.dart';
 import 'package:healthcore/screens/auth/login_screen.dart';
 import 'package:healthcore/screens/auth/registration_screen.dart';
 import 'package:healthcore/screens/auth/welcome_screen.dart';
+import 'package:healthcore/screens/fitness/fitness_screen.dart';
+import 'package:healthcore/screens/health/health_screen.dart';
+import 'package:healthcore/screens/nutrition/nutrition_screen.dart';
 import 'package:healthcore/screens/home/overview_screen.dart';
 import 'package:healthcore/services/api.dart';
 
@@ -64,6 +67,119 @@ void main() {
     expect(find.text('Fitness'), findsOneWidget);
     expect(find.text('Nutrition'), findsOneWidget);
     expect(find.text('Health'), findsOneWidget);
+    final cells = tester.widgetList<Tooltip>(find.byType(Tooltip)).toList();
+    expect(cells, hasLength(70));
+    expect(
+      cells.every(
+        (cell) => cell.message?.startsWith('No completed workout') ?? false,
+      ),
+      isTrue,
+    );
+    final firstMessage = cells.first.message;
+    expect(firstMessage, isNotNull);
+    final firstCell = find.descendant(
+      of: find.byTooltip(firstMessage!),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(
+      (tester.widget<DecoratedBox>(firstCell).decoration as BoxDecoration)
+          .color,
+      const Color(0xFF8794A3),
+    );
+    expect(tester.getSize(firstCell).width, greaterThan(0));
+    expect(tester.getSize(firstCell).height, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('overview heatmap includes workouts from user history', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final todayKey = _dateKey(now);
+    final yesterdayKey = _dateKey(now.subtract(const Duration(days: 1)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OverviewScreen(
+          userProfile: const {},
+          apiClient: _OverviewTestApiClient(
+            workouts: [
+              {'completed_at': now.toIso8601String()},
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Tooltip), findsNWidgets(70));
+    final completedTooltip = find.byTooltip('Workout completed on $todayKey');
+    final emptyTooltip = find.byTooltip(
+      'No completed workout on $yesterdayKey',
+    );
+    expect(completedTooltip, findsOneWidget);
+    expect(emptyTooltip, findsOneWidget);
+    expect(
+      (tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: completedTooltip,
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration)
+          .color,
+      const Color(0xFF086AC7),
+    );
+    expect(
+      (tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: emptyTooltip,
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration)
+          .color,
+      const Color(0xFF8794A3),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('overview opens Nutrition inside the shared bottom navigation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OverviewScreen(
+          userProfile: {
+            'current_weight': 150,
+            'goal_weight': 140,
+            'workouts_per_week_goal': 3,
+            'sleep_goal': 8,
+            'height': 170,
+          },
+          apiClient: _OverviewTestApiClient(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Nutrition').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FitnessScreen), findsOneWidget);
+    expect(find.byType(NutritionScreen), findsOneWidget);
+    expect(find.text('Fitness'), findsOneWidget);
+    expect(find.text('Health'), findsOneWidget);
+
+    await tester.tap(find.text('Health'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HealthScreen), findsOneWidget);
+    expect(find.text('Fitness'), findsOneWidget);
+    expect(find.text('Nutrition'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -91,6 +207,13 @@ void main() {
 }
 
 class _OverviewTestApiClient extends ApiClient {
+  _OverviewTestApiClient({this.workouts = const []});
+
+  final List<Map<String, dynamic>> workouts;
+
+  @override
+  Future<List<Map<String, dynamic>>> getWorkoutHistory() async => workouts;
+
   @override
   Future<List<Map<String, dynamic>>> getWelcomeWorkouts(
     DateTime startDate,
@@ -115,3 +238,8 @@ class _OverviewTestApiClient extends ApiClient {
   @override
   Future<Map<String, dynamic>?> getMyProgram() async => null;
 }
+
+String _dateKey(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';
