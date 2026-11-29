@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
-import 'screens/fitness/fitness_screen.dart';
+import 'screens/auth/authenticated_home.dart';
 import 'screens/auth/welcome_screen.dart';
 
 Future<void> main() async {
@@ -76,7 +76,7 @@ class AuthGate extends StatelessWidget {
           return const WelcomeScreen();
         }
 
-        return const FitnessScreen();
+        return const AuthenticatedHome();
       },
     );
   }

@@ -222,6 +222,22 @@ class ApiClient {
     return _jsonMap(response);
   }
 
+  /// Completed workouts since [startDate], used for the welcome-screen heat map.
+  Future<List<Map<String, dynamic>>> getWelcomeWorkouts(
+    DateTime startDate,
+  ) async {
+    final start = Uri.encodeQueryComponent(startDate.toUtc().toIso8601String());
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/welcome/lifting?start_date=$start'),
+        headers: _headers(),
+      ),
+      action: 'loading your workout overview',
+    );
+    final workouts = _jsonMap(response)['workouts'] as List? ?? [];
+    return workouts.whereType<Map<String, dynamic>>().toList();
+  }
+
   /// Returns the user's 3 most recent personal records, newest first.
   /// Each entry has `lift_name`, `weight` and `reps`.
   Future<List<Map<String, dynamic>>> getNewestRecords() async {
@@ -309,6 +325,23 @@ class ApiClient {
       action: 'loading nutrition',
     );
     return _jsonMap(response);
+  }
+
+  /// Returns sleep logged for the seven days through [currentDate].
+  Future<List<Map<String, dynamic>>> getWelcomeSleep(
+    DateTime currentDate,
+  ) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse(
+          '$_baseUrl/welcome/sleep?current_date=${_dateString(currentDate)}',
+        ),
+        headers: _headers(),
+      ),
+      action: 'loading your sleep overview',
+    );
+    final sleepHistory = _jsonMap(response)['sleep_history'] as List? ?? [];
+    return sleepHistory.whereType<Map<String, dynamic>>().toList();
   }
 
   /// The user's most frequently logged meals (up to 5), each with its macros.
