@@ -357,6 +357,7 @@ class Workout_History_Out(BaseModel):
     duration: float
     total_sets: int
     total_volume: float
+    notes: str | None = None
 
 class Swap_Exercise_In(BaseModel):
     day: int = Field(ge=1)

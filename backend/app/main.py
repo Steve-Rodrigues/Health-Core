@@ -760,6 +760,7 @@ def get_workout_history(user_id: UUID = Depends(get_curr_user), db: Session = De
             'duration': round((workout.completed_at - workout.started_at).total_seconds() / 60, 1),
             'total_sets': len(sets),
             'total_volume': sum(item.reps * item.weight for item in sets),
+            'notes': workout.notes
         })
     return result
 
