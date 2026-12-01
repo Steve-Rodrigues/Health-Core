@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../services/api.dart';
 import '../fitness/log_pr_screen.dart';
 import '../auth/welcome_screen.dart';
 import '../settings/account_settings_screen.dart';
@@ -39,7 +40,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-//************************************************************************************/
+  //************************************************************************************/
+  bool _isClearingData = false;
+
+  Future<void> _clearData() async {
+    if (_isClearingData) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear your data?'),
+        content: const Text('This permanently deletes data.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear data'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isClearingData = true);
+    try {
+      await ApiClient().clearUserData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your account is still active.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to clear data: $error'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isClearingData = false);
+    }
+  }
+
+  //************************************************************************************/
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -85,7 +133,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const AccountSettingsScreen(),
+                  ),
                 );
               },
             ),
@@ -100,11 +150,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: Color(0xFF062D63),
               ),
               title: const Text('Clear Data'),
-              subtitle: const Text('Remove locally stored app data'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                // Implement clear data functionality here
-              },
+              subtitle: const Text(
+                'Remove health and fitness data, keep account',
+              ),
+              trailing: _isClearingData
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chevron_right),
+              onTap: _isClearingData ? null : _clearData,
             ),
           ),
           const SizedBox(height: 12),

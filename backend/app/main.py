@@ -7,12 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import Date, cast, select, func, exists
+from sqlalchemy import Date, cast, select, func, exists, delete
 from statistics import median
 from app.schemas import User_Signup_In, User_Signup_Out, User_Login_Out, User_Profile_Survey, User_Goals_Update, Nutrition_Summary_Out, Create_Meal_Out, Create_Meal_In, Create_Nutrition_Goal_In, Create_Nutrition_Goal_Out, Log_Sleep_In, Log_Sleep_Out,Start_Workout_Out ,Exercise_Data_In,Exercise_Data_Out, Workout_Summary_Out, Finalize_Workout_In,Top_3_Programs_Out,Survey_Results_In, Program_In, My_Program_Out, Manually_Enter_Barcode_Food_In, Logging_Barcode_Food_Out, Log_Meal_In,Scan_Barcode_Food_Out,Send_Weekly_Lifts_Out,Newest_PRs,Week_Workout_Out,Most_Common_Meals,Program_Summary_Out,Exercise_List_Out,Personal_Record_In,Finish_Workout_In,Start_Workout_In, Body_Weight_In, Body_Weight_Out, Workout_History_Out, Swap_Exercise_In
 from app.database import get_db #dependency for db operations(creates a session) and gives us user id from token payload
 from app.models import User, Meal, User_Goal_Nutrition, Sleep, Workout, Exercise, Program_Exercise, Program, User_Program, Workout_Set, Barcode_Cache, Personal_Record, Body_Weight, Program_Exercise_Override
 from app.helper_funcs import get_nutrition_stats, get_equipment_level, score_program, Experience_Buckets, Equipment_Buckets, normalize_barcode, fetch_barcode, close_stale_workouts
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 
 app = FastAPI()
@@ -52,6 +53,49 @@ def get_profile(user_id:UUID = Depends(get_curr_user), db: Session = Depends(get
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return user
+
+#endpoint to clear all user data but keep the account
+@app.delete('/users/data', status_code=status.HTTP_200_OK)
+def clear_user_data(user_id: UUID = Depends(get_curr_user), db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.id == user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    try:
+        db.execute(
+            delete(Workout_Set).where(
+                Workout_Set.workout_id.in_(
+                    select(Workout.id).where(Workout.user_id == user_id)
+                )
+            )
+        )
+        db.execute(
+            delete(Program_Exercise_Override).where(
+                Program_Exercise_Override.user_program_id.in_(
+                    select(User_Program.id).where(User_Program.user_id == user_id)
+                )
+            )
+        )
+        db.execute(delete(Workout).where(Workout.user_id == user_id))
+        db.execute(delete(User_Program).where(User_Program.user_id == user_id))
+        db.execute(delete(Personal_Record).where(Personal_Record.user_id == user_id))
+        db.execute(delete(Meal).where(Meal.user_id == user_id))
+        db.execute(delete(User_Goal_Nutrition).where(User_Goal_Nutrition.user_id == user_id))
+        db.execute(delete(Sleep).where(Sleep.user_id == user_id))
+        db.execute(delete(Body_Weight).where(Body_Weight.user_id == user_id))
+
+        user.current_weight = None
+        user.height = None
+        user.goal_weight = None
+        user.workouts_per_week_goal = None
+        user.sleep_goal = None
+        db.commit()
+    except SQLAlchemyError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not clear user data",
+        ) from error
+    return {"status": "success", "message": "User data cleared; account retained"}
 
 #profile onboarding survey results
 @app.post('/users/welcome-survey', response_model=User_Login_Out)

@@ -533,6 +533,17 @@ class ApiClient {
     _ensureSuccess(response);
   }
 
+  Future<void> clearUserData() async {
+    final response = await _request(
+      () => _client.delete(
+        Uri.parse('$_baseUrl/users/data'),
+        headers: _headers(),
+      ),
+      action: 'clearing your data',
+    );
+    _ensureSuccess(response);
+  }
+
   Future<Map<String, dynamic>> getUserProfile() async {
     final response = await _request(
       () => _client.get(

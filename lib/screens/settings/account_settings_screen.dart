@@ -8,6 +8,7 @@ class AccountSettingsScreen extends StatefulWidget {
   State<AccountSettingsScreen> createState() => _AccountSettingsScreenState();
 } 
 
+//************************************************************************************/
 class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   final SupabaseClient _supabase = Supabase.instance.client;
 
@@ -23,6 +24,104 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+//**********************************************************************************************/
+  Future<void> _changeEmail() async {
+    final controller = TextEditingController(text: _user?.email);
+    final email = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change Email'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'New email'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+
+    if (email == null || email.isEmpty) return;
+    try {
+      await _supabase.auth.updateUser(UserAttributes(email: email));
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Check your email to confirm the change')),
+      );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+//**********************************************************************************************/
+  Future<void> _changePassword() async {
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change Password'),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'New password'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Save')),
+        ],
+      ),
+    );
+
+    if (password == null || password.isEmpty) return;
+    try {
+      await _supabase.auth.updateUser(UserAttributes(password: password));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password changed successfully')),
+      );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+//**********************************************************************************************/
+  Future<void> _deleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Text('Are you sure you want to delete your account?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    try {
+      await _supabase.rpc('delete_user');
+      await _supabase.auth.signOut();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to delete account: $error')),
+      );
+    }
   }
 
 //************************************************************************************/
@@ -59,6 +158,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             leading: const Icon(Icons.email_outlined),
             title: const Text('Change Email'),
             trailing: const Icon(Icons.chevron_right),
+            onTap: _changeEmail,
           ),
           const SizedBox(height: 8),
           ListTile(
@@ -67,6 +167,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             leading: const Icon(Icons.lock_outline),
             title: const Text('Change Password'),
             trailing: const Icon(Icons.chevron_right),
+            onTap: _changePassword,
           ),
           const SizedBox(height: 8),
           ListTile(
@@ -75,6 +176,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
             title: Text('Delete Account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
             trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.error),
+            onTap: _deleteAccount,
           ),
         ],
       ),
