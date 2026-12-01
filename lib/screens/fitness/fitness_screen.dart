@@ -15,9 +15,10 @@ import 'body_weight_screen.dart';
 import '../../services/api.dart';
 
 class FitnessScreen extends StatefulWidget {
-  const FitnessScreen({super.key, this.onTabSelected});
+  const FitnessScreen({super.key, this.onTabSelected, this.initialTab = 0});
 
   final ValueChanged<int>? onTabSelected;
+  final int initialTab;
 
   @override
   State<FitnessScreen> createState() => _FitnessScreenState();
@@ -45,7 +46,7 @@ class _FitnessScreenState extends State<FitnessScreen> {
     fontSize: 16,
   );
 
-  int _selectedTab = 0;
+  late int _selectedTab;
   Map<String, dynamic>? _program;
   bool _isLoadingProgram = true;
 
@@ -80,6 +81,7 @@ class _FitnessScreenState extends State<FitnessScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedTab = widget.initialTab.clamp(0, 3).toInt();
     _loadProgram();
     _loadWeek();
     _loadRecords();
@@ -226,28 +228,31 @@ class _FitnessScreenState extends State<FitnessScreen> {
     required VoidCallback onTap,
     double iconAngle = 0,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Column(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFF0C61B9),
+    return SizedBox(
+      width: 76,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          child: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFF0C61B9),
+                ),
+                child: Transform.rotate(
+                  angle: iconAngle,
+                  child: Icon(icon, color: white, size: 30),
+                ),
               ),
-              child: Transform.rotate(
-                angle: iconAngle,
-                child: Icon(icon, color: white, size: 30),
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(label, style: _smallActionLabelStyle),
-          ],
+              const SizedBox(height: 7),
+              Text(label, style: _smallActionLabelStyle),
+            ],
+          ),
         ),
       ),
     );
@@ -270,22 +275,18 @@ class _FitnessScreenState extends State<FitnessScreen> {
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 300),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: lightBlue,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Column(
-                  children: [
-                    _buildStartWorkoutButton(),
-                    const SizedBox(height: 16),
-                    _buildWorkoutActions(),
-                  ],
-                ),
-              ),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: lightBlue,
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildStartWorkoutButton(),
+                const SizedBox(height: 16),
+                _buildWorkoutActions(),
+              ],
             ),
           ),
         ),
@@ -359,7 +360,8 @@ class _FitnessScreenState extends State<FitnessScreen> {
   Widget _buildStartWorkoutButton() {
     final hasProgram = _program != null;
 
-    return Expanded(
+    return SizedBox(
+      height: 60,
       child: Material(
         color: const Color(0xFFF4F9FD),
         borderRadius: BorderRadius.circular(40),
@@ -422,7 +424,6 @@ class _FitnessScreenState extends State<FitnessScreen> {
               title: workout['name'] as String? ?? 'Workout',
               dayNumber: (_program?['next_day'] as num?)?.toInt() ?? 1,
               totalDays: (_program?['number_of_days'] as num?)?.toInt() ?? 1,
-              nextWorkout: 'Keep building your consistency.',
               exercises: lifts,
             ),
             weightUnit: 'lb',

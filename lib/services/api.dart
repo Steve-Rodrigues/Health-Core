@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -222,6 +223,22 @@ class ApiClient {
     return _jsonMap(response);
   }
 
+  /// Completed workouts since [startDate], used for the welcome-screen heat map.
+  Future<List<Map<String, dynamic>>> getWelcomeWorkouts(
+    DateTime startDate,
+  ) async {
+    final start = Uri.encodeQueryComponent(startDate.toUtc().toIso8601String());
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/welcome/lifting?start_date=$start'),
+        headers: _headers(),
+      ),
+      action: 'loading your workout overview',
+    );
+    final workouts = _jsonMap(response)['workouts'] as List? ?? [];
+    return workouts.whereType<Map<String, dynamic>>().toList();
+  }
+
   /// Returns the user's 3 most recent personal records, newest first.
   /// Each entry has `lift_name`, `weight` and `reps`.
   Future<List<Map<String, dynamic>>> getNewestRecords() async {
@@ -255,8 +272,16 @@ class ApiClient {
       () => _client.get(Uri.parse('$_baseUrl/lifting/history'), headers: _headers()),
       action: 'loading workout history',
     );
-    final body = jsonDecode(response.body);
     _ensureSuccess(response);
+    dynamic body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw const ApiException(
+        502,
+        'The backend returned an invalid workout history.',
+      );
+    }
     if (body is! List) throw const ApiException(502, 'The backend returned an invalid workout history.');
     return body.whereType<Map<String, dynamic>>().toList();
   }
@@ -265,9 +290,18 @@ class ApiClient {
     final response = await _request(
       () => _client.get(Uri.parse('$_baseUrl/body-weight'), headers: _headers()),
       action: 'loading body weight',
+      timeout: const Duration(seconds: 5),
     );
-    final body = jsonDecode(response.body);
     _ensureSuccess(response);
+    dynamic body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw const ApiException(
+        502,
+        'The backend returned an invalid weight history.',
+      );
+    }
     if (body is! List) throw const ApiException(502, 'The backend returned an invalid weight history.');
     return body.whereType<Map<String, dynamic>>().toList();
   }
@@ -280,6 +314,7 @@ class ApiClient {
         body: jsonEncode({'weight': weight}),
       ),
       action: 'saving your body weight',
+      timeout: const Duration(seconds: 10),
     );
     _ensureSuccess(response);
   }
@@ -309,6 +344,23 @@ class ApiClient {
       action: 'loading nutrition',
     );
     return _jsonMap(response);
+  }
+
+  /// Returns sleep logged for the seven days through [currentDate].
+  Future<List<Map<String, dynamic>>> getWelcomeSleep(
+    DateTime currentDate,
+  ) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse(
+          '$_baseUrl/welcome/sleep?current_date=${_dateString(currentDate)}',
+        ),
+        headers: _headers(),
+      ),
+      action: 'loading your sleep overview',
+    );
+    final sleepHistory = _jsonMap(response)['sleep_history'] as List? ?? [];
+    return sleepHistory.whereType<Map<String, dynamic>>().toList();
   }
 
   /// The user's most frequently logged meals (up to 5), each with its macros.
@@ -660,6 +712,7 @@ class ApiClient {
   Future<http.Response> _request(
     Future<http.Response> Function() request, {
     required String action,
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     if (!SupabaseConfig.isConfigured) {
       throw const ApiException(
@@ -668,11 +721,22 @@ class ApiClient {
         'SUPABASE_PUBLISHABLE_KEY.',
       );
     }
+    if (!SupabaseConfig.isInitialized) {
+      throw const ApiException(
+        500,
+        'Supabase has not been initialized. Restart the app and try again.',
+      );
+    }
 
     try {
-      return await request();
+      return await request().timeout(timeout);
     } on http.ClientException catch (error) {
       throw ApiException(0, 'Could not connect to the backend while $action: $error');
+    } on TimeoutException {
+      throw ApiException(
+        0,
+        'The request timed out while $action. Please try again.',
+      );
     }
   }
 

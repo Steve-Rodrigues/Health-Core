@@ -18,9 +18,12 @@ class WelcomeScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF0756A8), Color(0xFF003A80), Color(0xFF001D4B)],
+            colors: [
+              Color(0xFF086AC7),
+              Color(0xFF062D63),
+              Color(0xFF001D4B),
+            ],
           ),
-          
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -38,9 +41,12 @@ class WelcomeScreen extends StatelessWidget {
                         vertical: 45,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF2F7FC),
+                        color: const Color(0xFFE5F4FF),
                         borderRadius: BorderRadius.circular(35),
-                        border: Border.all(color: Colors.black, width: 6),
+                        border: Border.all(
+                          color: const Color(0xFFC2DFF2),
+                          width: 2,
+                        ),
                       ),
                       child: const Column(
                         children: [
@@ -52,7 +58,7 @@ class WelcomeScreen extends StatelessWidget {
                               fontSize: 36,
                               fontWeight: FontWeight.bold,
                               decoration: TextDecoration.underline,
-                              color: Colors.black,
+                              color: Color(0xFF062D63),
                             ),
                           ),
                           SizedBox(height: 20),
@@ -63,7 +69,7 @@ class WelcomeScreen extends StatelessWidget {
                               fontFamily: 'serif',
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black,
+                              color: Color(0xFF062D63),
                             ),
                           ),
                         ],
@@ -74,7 +80,7 @@ class WelcomeScreen extends StatelessWidget {
                       right: -10,
                       child: Icon(
                         Icons.health_and_safety,
-                        color: Color(0xFF0756A8),
+                        color: Color(0xFF086AC7),
                         size: 100,
                       ),
                     ),
@@ -87,12 +93,12 @@ class WelcomeScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const LoginScreen()),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF2F7FC),
-                    foregroundColor: Colors.black,
+                    backgroundColor: const Color(0xFF086AC7),
+                    foregroundColor: Colors.white,
                     minimumSize: const Size(250, 55),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
-                      side: const BorderSide(color: Colors.black, width: 5),
+                      side: BorderSide.none,
                     ),
                   ),
                   child: const Text(
@@ -120,12 +126,12 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF2F7FC),
-                    foregroundColor: Colors.black,
+                    backgroundColor: const Color(0xFF086AC7),
+                    foregroundColor: Colors.white,
                     minimumSize: const Size(280, 55),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
-                      side: const BorderSide(color: Colors.black, width: 5),
+                      side: BorderSide.none,
                     ),
                   ),
                   child: const Text(

@@ -99,6 +99,8 @@ If the body doesn't match what the endpoint expects (a missing field, wrong type
 | POST | `/nutrition/create-meal` | Log a meal (for today) |
 | PUT | `/nutrition/goal` | Create or update macro goals |
 | POST | `/sleep/log` | Log one night of sleep |
+| GET | `/welcome/sleep?current_date=YYYY-MM-DD` | Sleep history for the last seven days |
+| GET | `/welcome/lifting?start_date=<datetime>` | Completed workouts for the overview heat map |
 | POST | `/lifting/start-workout` | Start (or resume) today's workout |
 | POST | `/lifting/{workout_id}/finish-exercise` | Record one finished exercise |
 | POST | `/lifting/{workout_id}/finish-workout` | End the workout and get the summary |
@@ -333,6 +335,11 @@ Creates the user's macro goals, or replaces the existing ones. Use the same call
 
 ## Sleep
 
+### `GET /welcome/sleep`
+
+Returns the user's sleep entries for the seven dates through `current_date`, ordered by date.
+The response contains `sleep_history`, with each entry's `sleep_date` and `duration_hours`.
+
 ### `POST /sleep/log`
 
 Logs one night of sleep. The entry is stored under the **wake-up date**. If `bed_time` is later than `wake_time` (e.g. 23:30 → 07:00), the backend assumes the user went to bed the night before and calculates the duration to match.
@@ -378,6 +385,11 @@ There can only be **one sleep entry per user per day**. Logging the same `wake_d
 ---
 
 ## Lifting
+
+### `GET /welcome/lifting`
+
+Returns completed workouts since the timezone-aware `start_date` for the fitness overview heat map.
+The response contains `workouts`, each with `started_at` and `completed_at`.
 
 A workout goes through these calls in order:
 
