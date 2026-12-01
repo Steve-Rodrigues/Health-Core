@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -222,6 +223,22 @@ class ApiClient {
     return _jsonMap(response);
   }
 
+  /// Completed workouts since [startDate], used for the welcome-screen heat map.
+  Future<List<Map<String, dynamic>>> getWelcomeWorkouts(
+    DateTime startDate,
+  ) async {
+    final start = Uri.encodeQueryComponent(startDate.toUtc().toIso8601String());
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/welcome/lifting?start_date=$start'),
+        headers: _headers(),
+      ),
+      action: 'loading your workout overview',
+    );
+    final workouts = _jsonMap(response)['workouts'] as List? ?? [];
+    return workouts.whereType<Map<String, dynamic>>().toList();
+  }
+
   /// Returns the user's 3 most recent personal records, newest first.
   /// Each entry has `lift_name`, `weight` and `reps`.
   Future<List<Map<String, dynamic>>> getNewestRecords() async {
@@ -255,8 +272,16 @@ class ApiClient {
       () => _client.get(Uri.parse('$_baseUrl/lifting/history'), headers: _headers()),
       action: 'loading workout history',
     );
-    final body = jsonDecode(response.body);
     _ensureSuccess(response);
+    dynamic body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw const ApiException(
+        502,
+        'The backend returned an invalid workout history.',
+      );
+    }
     if (body is! List) throw const ApiException(502, 'The backend returned an invalid workout history.');
     return body.whereType<Map<String, dynamic>>().toList();
   }
@@ -265,9 +290,18 @@ class ApiClient {
     final response = await _request(
       () => _client.get(Uri.parse('$_baseUrl/body-weight'), headers: _headers()),
       action: 'loading body weight',
+      timeout: const Duration(seconds: 5),
     );
-    final body = jsonDecode(response.body);
     _ensureSuccess(response);
+    dynamic body;
+    try {
+      body = jsonDecode(response.body);
+    } on FormatException {
+      throw const ApiException(
+        502,
+        'The backend returned an invalid weight history.',
+      );
+    }
     if (body is! List) throw const ApiException(502, 'The backend returned an invalid weight history.');
     return body.whereType<Map<String, dynamic>>().toList();
   }
@@ -280,6 +314,7 @@ class ApiClient {
         body: jsonEncode({'weight': weight}),
       ),
       action: 'saving your body weight',
+      timeout: const Duration(seconds: 10),
     );
     _ensureSuccess(response);
   }
@@ -311,6 +346,23 @@ class ApiClient {
     return _jsonMap(response);
   }
 
+  /// Returns sleep logged for the seven days through [currentDate].
+  Future<List<Map<String, dynamic>>> getWelcomeSleep(
+    DateTime currentDate,
+  ) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse(
+          '$_baseUrl/welcome/sleep?current_date=${_dateString(currentDate)}',
+        ),
+        headers: _headers(),
+      ),
+      action: 'loading your sleep overview',
+    );
+    final sleepHistory = _jsonMap(response)['sleep_history'] as List? ?? [];
+    return sleepHistory.whereType<Map<String, dynamic>>().toList();
+  }
+
   /// The user's most frequently logged meals (up to 5), each with its macros.
   Future<List<Map<String, dynamic>>> getMostCommonMeals() async {
     final response = await _request(
@@ -319,6 +371,20 @@ class ApiClient {
         headers: _headers(),
       ),
       action: 'loading your common meals',
+    );
+    final meals = _jsonMap(response)['meals'] as List? ?? [];
+    return meals.cast<Map<String, dynamic>>();
+  }
+
+  /// Past meals whose name contains [query], newest first, deduped by name.
+  Future<List<Map<String, dynamic>>> searchMeals(String query) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/nutrition/search-meal')
+            .replace(queryParameters: {'meal_name': query}),
+        headers: _headers(),
+      ),
+      action: 'searching your meals',
     );
     final meals = _jsonMap(response)['meals'] as List? ?? [];
     return meals.cast<Map<String, dynamic>>();
@@ -460,6 +526,76 @@ class ApiClient {
     return _jsonMap(response);
   }
 
+  /// Sleep stats for the [days] days ending on [currentDate] (7 or 30).
+  Future<Map<String, dynamic>> getSleepSummary({
+    required DateTime currentDate,
+    required int days,
+  }) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/sleep/summary').replace(queryParameters: {
+          'current_date': _dateString(currentDate),
+          'days': '$days',
+        }),
+        headers: _headers(),
+      ),
+      action: 'loading your sleep summary',
+    );
+    return _jsonMap(response);
+  }
+
+  /// Sleep entries for the 30 days ending on [endDate], newest first.
+  Future<List<Map<String, dynamic>>> getSleepLogs({
+    required DateTime endDate,
+  }) async {
+    final response = await _request(
+      () => _client.get(
+        Uri.parse('$_baseUrl/sleep/logs')
+            .replace(queryParameters: {'end_date': _dateString(endDate)}),
+        headers: _headers(),
+      ),
+      action: 'loading your sleep history',
+    );
+    final logs = _jsonMap(response)['logs'] as List? ?? [];
+    return logs.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> updateSleep({
+    required String sleepId,
+    required DateTime wakeDate,
+    required String bedTime,
+    required String wakeTime,
+    required int quality,
+    required String notes,
+  }) async {
+    final response = await _request(
+      () => _client.put(
+        Uri.parse('$_baseUrl/sleep/$sleepId'),
+        headers: _headers(),
+        body: jsonEncode({
+          'wake_date': _dateString(wakeDate),
+          'bed_time': bedTime,
+          'wake_time': wakeTime,
+          'quality': quality,
+          'notes': notes,
+        }),
+      ),
+      action: 'updating your sleep entry',
+    );
+    return _jsonMap(response);
+  }
+
+  Future<void> deleteSleep(String sleepId) async {
+    final response = await _request(
+      () => _client.delete(
+        Uri.parse('$_baseUrl/sleep/$sleepId'),
+        headers: _headers(),
+      ),
+      action: 'deleting your sleep entry',
+    );
+    _ensureSuccess(response);
+  }
+
   /// Starts (or resumes) today's workout. Sends the moment the user's local
   /// day began, as UTC, so the backend's one-workout-per-day check uses the
   /// user's day instead of the server's (same idea as getWeeklyWorkouts).
@@ -587,6 +723,7 @@ class ApiClient {
   Future<http.Response> _request(
     Future<http.Response> Function() request, {
     required String action,
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     if (!SupabaseConfig.isConfigured) {
       throw const ApiException(
@@ -595,11 +732,22 @@ class ApiClient {
         'SUPABASE_PUBLISHABLE_KEY.',
       );
     }
+    if (!SupabaseConfig.isInitialized) {
+      throw const ApiException(
+        500,
+        'Supabase has not been initialized. Restart the app and try again.',
+      );
+    }
 
     try {
-      return await request();
+      return await request().timeout(timeout);
     } on http.ClientException catch (error) {
       throw ApiException(0, 'Could not connect to the backend while $action: $error');
+    } on TimeoutException {
+      throw ApiException(
+        0,
+        'The request timed out while $action. Please try again.',
+      );
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/api.dart';
+import '../home/overview_screen.dart';
 
 class FitnessSurveyScreen extends StatefulWidget {
   const FitnessSurveyScreen({super.key});
@@ -476,6 +477,22 @@ class _FitnessSurveyScreenState extends State<FitnessSurveyScreen> {
         content: Text('Fitness goals saved successfully!'),
         backgroundColor: primaryColor,
       ),
+    );
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OverviewScreen(
+          userProfile: {
+            'current_weight': fitnessProfile['current_weight'],
+            'goal_weight': fitnessProfile['goal_weight'],
+            'workouts_per_week_goal':
+                fitnessProfile['workouts_per_week_goal'],
+            'sleep_goal': fitnessProfile['sleep_goal'],
+            'height': fitnessProfile['height'],
+          },
+        ),
+      ),
+      (_) => false,
     );
   }
 
