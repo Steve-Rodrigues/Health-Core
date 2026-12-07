@@ -193,6 +193,16 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
+  testWidgets('login opens the forgot password screen', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset password'), findsOneWidget);
+    expect(find.text('Send reset link'), findsOneWidget);
+  });
+
   testWidgets('welcome screen opens the registration screen', (tester) async {
     await tester.pumpWidget(const HealthCoreApp());
 

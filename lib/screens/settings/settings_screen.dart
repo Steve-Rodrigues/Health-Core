@@ -110,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Icons.palette_outlined,
                 color: Color(0xFF062D63),
               ),
-              title: const Text('Theme'),
+              title: const Text('Theme (Coming Soon)'),
               subtitle: const Text('View the app theme'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
