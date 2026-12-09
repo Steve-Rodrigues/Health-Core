@@ -45,6 +45,16 @@ class HealthScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _HealthActionCard(
+              icon: Icons.nightlight_round,
+              title: 'Sleep Tracker',
+              subtitle: 'Log your sleep time, quality, and notes.',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SleepTrackerScreen()),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _HealthActionCard(
               icon: Icons.menu_book_rounded,
               title: 'Health Resources',
               subtitle: 'Find practical information for your everyday care.',
@@ -63,16 +73,6 @@ class HealthScreen extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const FirstAidScreen()),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _HealthActionCard(
-              icon: Icons.nightlight_round,
-              title: 'Sleep Tracker',
-              subtitle: 'Log your sleep time, quality, and notes.',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SleepTrackerScreen()),
               ),
             ),
           ],

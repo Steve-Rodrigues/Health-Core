@@ -11,7 +11,7 @@ import 'program_survey_screen.dart';
 import '../settings/settings_screen.dart';
 import 'workout_flow_screens.dart';
 import 'workout_history_screen.dart';
-import 'body_weight_screen.dart';
+import 'log_pr_screen.dart';
 import '../../services/api.dart';
 
 class FitnessScreen extends StatefulWidget {
@@ -30,20 +30,14 @@ class _FitnessScreenState extends State<FitnessScreen> {
   static const Color lightBlue = Color(0xFFC2DFF2);
   static const Color paleBlue = Color(0xFFE5F4FF);
   static const Color white = Colors.white;
-  static const TextStyle _smallActionLabelStyle = TextStyle(
-    color: white,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-  );
+  // Card surface and accent used by the dashboard cards and tiles.
+  static const Color cardColor = Color(0xFFE8F1FC);
+  static const Color accent = Color(0xFF2F62C4);
   static const TextStyle _prHeaderStyle = TextStyle(
     color: navy,
     fontSize: 12,
     fontWeight: FontWeight.bold,
     letterSpacing: 0.4,
-  );
-  static const TextStyle _prCellStyle = TextStyle(
-    color: Colors.black,
-    fontSize: 16,
   );
 
   late int _selectedTab;
@@ -193,16 +187,17 @@ class _FitnessScreenState extends State<FitnessScreen> {
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    const SizedBox(height: 4),
                     _buildPlannedWorkout(),
-                    const SizedBox(height: 24),
-                    buildConsistency(),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 18),
+                    _buildWeekCard(),
+                    const SizedBox(height: 12),
+                    _buildActionTiles(),
+                    const SizedBox(height: 22),
                     buildPersonalBests(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                   ]),
                 ),
               ),
@@ -212,85 +207,46 @@ class _FitnessScreenState extends State<FitnessScreen> {
     }
   }
 
-  TextStyle _headingStyle(double size) {
-    return TextStyle(
-      fontFamily: 'Georgia',
-      fontSize: size,
-      fontWeight: FontWeight.bold,
-      color: white,
-      height: 1.04,
-    );
-  }
-
-  Widget _buildHeaderAction({
-    required String label,
-    required IconData icon,
-    required VoidCallback onTap,
-    double iconAngle = 0,
-  }) {
-    return SizedBox(
-      width: 76,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-          child: Column(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF0C61B9),
-                ),
-                child: Transform.rotate(
-                  angle: iconAngle,
-                  child: Icon(icon, color: white, size: 30),
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(label, style: _smallActionLabelStyle),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildPlannedWorkout() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
+        const Text(
           'Planned Workout',
           textAlign: TextAlign.center,
-          style: _headingStyle(29),
+          style: TextStyle(
+            color: white,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            height: 1.1,
+          ),
         ),
         const SizedBox(height: 6),
         _buildProgramSummary(),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.center,
-          child: Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxWidth: 300),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: lightBlue,
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildStartWorkoutButton(),
-                const SizedBox(height: 16),
-                _buildWorkoutActions(),
-              ],
-            ),
-          ),
-        ),
       ],
+    );
+  }
+
+  /// Rounded light card shared by the week card, tiles and PR cards.
+  BoxDecoration _cardDecoration({double radius = 24, Color? borderColor}) {
+    return BoxDecoration(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(radius),
+      border: borderColor == null
+          ? null
+          : Border.all(color: borderColor, width: 2),
+    );
+  }
+
+  /// Small blue rounded square holding a white icon.
+  Widget _iconBadge(IconData icon, {double size = 44}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: accent,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: Icon(icon, color: white, size: size * 0.52),
     );
   }
 
@@ -325,7 +281,7 @@ class _FitnessScreenState extends State<FitnessScreen> {
           style: const TextStyle(
             color: white,
             fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 2),
@@ -359,36 +315,24 @@ class _FitnessScreenState extends State<FitnessScreen> {
 
   Widget _buildStartWorkoutButton() {
     final hasProgram = _program != null;
+    final showStart = hasProgram || _isLoadingProgram;
 
     return SizedBox(
-      height: 60,
-      child: Material(
-        color: const Color(0xFFF4F9FD),
-        borderRadius: BorderRadius.circular(40),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(40),
-          onTap: hasProgram ? _startWorkout : _openProgramSurvey,
-          child: Container(
-            width: double.infinity,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(40),
-              border: Border.all(color: Colors.black54),
-            ),
-            child: Text(
-              hasProgram || _isLoadingProgram
-                  ? 'Start Workout!'
-                  : 'Find a program',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.black,
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
+      width: double.infinity,
+      height: 52,
+      child: FilledButton.icon(
+        onPressed: hasProgram ? _startWorkout : _openProgramSurvey,
+        style: FilledButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: white,
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
+        icon: Icon(
+          showStart ? Icons.play_arrow_rounded : Icons.search_rounded,
+          size: 24,
+        ),
+        label: Text(showStart ? 'Start Workout' : 'Find a program'),
       ),
     );
   }
@@ -451,38 +395,65 @@ class _FitnessScreenState extends State<FitnessScreen> {
     }
   }
 
-  Widget _buildWorkoutActions() {
-    return Wrap(
-      alignment: WrapAlignment.spaceEvenly,
-      runSpacing: 12,
+  /// 2×2 grid of shortcuts.
+  Widget _buildActionTiles() {
+    const gap = 12.0;
+    Widget row(List<Widget> tiles) => Row(
       children: [
-        _buildHeaderAction(
-          label: 'Programs',
-          icon: Icons.fitness_center,
-          iconAngle: -math.pi / 4, // tilt the dumbbell like the mockup
-          onTap: _openProgramOverview,
-        ),
-        _buildHeaderAction(
-          label: 'Goals',
-          icon: Icons.flag_rounded,
-          onTap: _openGoals,
-        ),
-        _buildHeaderAction(
-          label: 'Builder',
-          icon: Icons.list_alt_rounded,
-          onTap: _openProgramSurvey,
-        ),
-        _buildHeaderAction(
-          label: 'Workout log',
-          icon: Icons.history_rounded,
-          onTap: _openWorkoutHistory,
-        ),
-        _buildHeaderAction(
-          label: 'Weight',
-          icon: Icons.monitor_weight_outlined,
-          onTap: _openBodyWeight,
-        ),
+        Expanded(child: tiles[0]),
+        const SizedBox(width: gap),
+        Expanded(child: tiles[1]),
       ],
+    );
+
+    return Column(
+      children: [
+        row([
+          _buildActionTile('Programs', Icons.fitness_center, _openProgramOverview),
+          _buildActionTile('Goals', Icons.flag_outlined, _openGoals),
+        ]),
+        const SizedBox(height: gap),
+        row([
+          _buildActionTile('Builder', Icons.article_outlined, _openProgramSurvey),
+          _buildActionTile(
+            'Workout log',
+            Icons.history_rounded,
+            _openWorkoutHistory,
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _buildActionTile(String label, IconData icon, VoidCallback onTap) {
+    return Material(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          child: Row(
+            children: [
+              _iconBadge(icon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -500,57 +471,45 @@ class _FitnessScreenState extends State<FitnessScreen> {
     await _loadWeek();
   }
 
-  Future<void> _openBodyWeight() async {
-    await _openPage(const BodyWeightScreen());
-  }
-
-  Widget buildConsistency() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        buildSectionTitle('Consistency', 30),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-          decoration: BoxDecoration(
-            color: paleBlue,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Column(
+  /// "This week" strip with the Start Workout button underneath.
+  Widget _buildWeekCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+      decoration: _cardDecoration(),
+      child: Column(
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  const Text(
-                    'This week',
-                    style: TextStyle(
-                      color: navy,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (!_isLoadingWeek)
-                    Text(
-                      _weekTotal > 0
-                          ? '$_weekCompleted of $_weekTotal done'
-                          : 'No program yet',
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 13,
-                      ),
-                    ),
-                ],
+              const Text(
+                'This week',
+                style: TextStyle(
+                  color: navy,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(7, _buildWeekDay),
-              ),
+              const Spacer(),
+              if (!_isLoadingWeek)
+                Text(
+                  _weekTotal > 0
+                      ? '$_weekCompleted of $_weekTotal done'
+                      : 'No program yet',
+                  style: const TextStyle(color: Colors.black54, fontSize: 13),
+                ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(child: Center(child: _buildWeekDay(i))),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildStartWorkoutButton(),
+        ],
+      ),
     );
   }
 
@@ -626,7 +585,7 @@ class _FitnessScreenState extends State<FitnessScreen> {
       onTap: () => _showWorkoutSummary(workoutId),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         child: column,
       ),
     );
@@ -777,55 +736,70 @@ class _FitnessScreenState extends State<FitnessScreen> {
   }
 
   Widget buildPersonalBests() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 22),
-      decoration: BoxDecoration(
-        color: lightBlue,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          buildSectionTitle('Personal Bests', 29, color: navy),
-          const SizedBox(height: 4),
-          const Text(
-            'Your newest records',
-            style: TextStyle(color: Colors.black54, fontSize: 13),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            decoration: BoxDecoration(
-              color: paleBlue,
-              borderRadius: BorderRadius.circular(22),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'Personal bests',
+              style: TextStyle(
+                color: white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            child: _buildRecordsTable(),
-          ),
-        ],
-      ),
+            const Spacer(),
+            // There's no "all records" endpoint, so this opens the manual
+            // PR logger and refreshes the cards when the user comes back.
+            TextButton(
+              onPressed: _openLogPr,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF6FA8FF),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 32),
+                shape: const StadiumBorder(
+                  side: BorderSide(color: Color(0xFF6FA8FF), width: 1.5),
+                ),
+              ),
+              child: const Text(
+                'Log PR',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _buildRecordCards(),
+      ],
     );
   }
 
-  Widget _buildRecordsTable() {
+  Future<void> _openLogPr() async {
+    await _openPage(const LogPrScreen());
+    await _loadRecords();
+  }
+
+  Widget _buildRecordCards() {
     if (_isLoadingRecords) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(
           child: SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: navy),
+            child: CircularProgressIndicator(strokeWidth: 2, color: white),
           ),
         ),
       );
     }
 
     if (_records.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(0, 8, 0, 14),
-        child: Text(
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        decoration: _cardDecoration(radius: 18),
+        child: const Text(
           'No records yet. Finish a workout to set your first PR.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.black54, fontSize: 14),
@@ -833,48 +807,119 @@ class _FitnessScreenState extends State<FitnessScreen> {
       );
     }
 
-    const divider = BorderSide(color: lightBlue, width: 1);
-
-    TableRow row(List<String> cells, TextStyle style, {bool lastRow = false}) {
-      return TableRow(
-        decoration: BoxDecoration(
-          border: lastRow ? null : const Border(bottom: divider),
-        ),
+    // Always three slots so one or two records keep the same card width.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < cells.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                cells[i],
-                textAlign: i == 0 ? TextAlign.left : TextAlign.right,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: i < _records.length
+                  ? _buildRecordCard(_records[i], isNewest: i == 0)
+                  : const SizedBox.shrink(),
             ),
+          ],
         ],
-      );
-    }
+      ),
+    );
+  }
 
-    return Table(
-      columnWidths: const {
-        0: FlexColumnWidth(2.2),
-        1: FlexColumnWidth(1.2),
-        2: FlexColumnWidth(0.8),
-      },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        row(const ['LIFT', 'WEIGHT', 'REPS'], _prHeaderStyle),
-        for (var i = 0; i < _records.length; i++)
-          row(
-            [
-              _records[i]['lift_name'] as String? ?? 'Exercise',
-              '${_formatWeight(_records[i]['weight'])} lb',
-              '${(_records[i]['reps'] as num?)?.toInt() ?? 0}',
+  /// One PR card. Weighted lifts lead with the weight; bodyweight lifts
+  /// (weight 0) lead with the reps.
+  Widget _buildRecordCard(Map<String, dynamic> record, {bool isNewest = false}) {
+    final name = record['lift_name'] as String? ?? 'Exercise';
+    final weight = (record['weight'] as num?)?.toDouble() ?? 0;
+    final reps = (record['reps'] as num?)?.toInt() ?? 0;
+    final isBodyweight = weight <= 0;
+
+    final bigValue = isBodyweight ? '$reps' : _formatWeight(weight);
+    final bigUnit = isBodyweight ? 'reps' : 'lb';
+    final detail = isBodyweight
+        ? 'Bodyweight'
+        : '× $reps ${reps == 1 ? 'rep' : 'reps'}';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+      decoration: _cardDecoration(
+        radius: 18,
+        borderColor: isNewest ? const Color(0xFF8FB4EC) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _iconBadge(Icons.emoji_events_outlined, size: 30),
+              const Spacer(),
+              if (isNewest)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'NEW',
+                    style: TextStyle(
+                      color: white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
             ],
-            _prCellStyle,
-            lastRow: i == _records.length - 1,
           ),
-      ],
+          const SizedBox(height: 10),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: navy,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: bigValue,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' $bigUnit',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              style: const TextStyle(color: navy),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.black54, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 
@@ -884,19 +929,6 @@ class _FitnessScreenState extends State<FitnessScreen> {
     return weight == weight.roundToDouble()
         ? weight.toInt().toString()
         : weight.toString();
-  }
-
-  Widget buildSectionTitle(String title, double size, {Color color = white}) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontFamily: 'Georgia',
-        fontSize: size,
-        fontWeight: FontWeight.bold,
-        color: color,
-        height: 1.04,
-      ),
-    );
   }
 
   Widget buildBottomNavigation() {
