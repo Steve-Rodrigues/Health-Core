@@ -39,14 +39,28 @@ class _OverviewScreenState extends State<OverviewScreen> {
     return DateTime(now.year, now.month, now.day);
   }
 
-  DateTime get _heatmapStart {
+  DateTime get _heatmapMonth {
     final today = _today;
-    final sunday = DateTime(
-      today.year,
-      today.month,
-      today.day - today.weekday % 7,
-    );
-    return DateTime(sunday.year, sunday.month, sunday.day - 9 * 7);
+    return DateTime(today.year, today.month);
+  }
+
+  String get _heatmapMonthLabel {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    final month = _heatmapMonth;
+    return '${months[month.month - 1]} ${month.year}';
   }
 
   @override
@@ -173,41 +187,29 @@ class _OverviewScreenState extends State<OverviewScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 30, 18, 28),
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'HealthCore',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    _greeting(),
+                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'HealthCore',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      '“Without health, Nothing else matters.”',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 15,
-                        fontStyle: FontStyle.italic,
-                      ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '“Without health, Nothing else matters.”',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 15,
+                      fontStyle: FontStyle.italic,
                     ),
                   ),
                 ],
@@ -217,7 +219,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 height: 236,
                 child: _OverviewTile(
                   title: 'Fitness',
-                  subtitle: 'Last 10 weeks',
+                  subtitle: _heatmapMonthLabel,
                   onTap: () => _open(const FitnessScreen()),
                   child: _loadingFitness
                       ? const _TileLoading()
@@ -227,7 +229,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
                           onRetry: _loadFitness,
                         )
                       : _WorkoutHeatmap(
-                          start: _heatmapStart,
+                          month: _heatmapMonth,
+                          today: _today,
                           completedDays: _workoutDays,
                         ),
                 ),
@@ -290,12 +293,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     ? 'Set a nightly sleep goal'
                     : '${_formatHours(sleepGoal.toDouble())} nightly sleep goal',
                 onWorkoutTap: () => _open(const FitnessScreen()),
-                onNutritionTap: () => _open(
-                  const FitnessScreen(initialTab: 1),
-                ),
-                onHealthTap: () => _open(
-                  const FitnessScreen(initialTab: 2),
-                ),
+                onNutritionTap: () => _open(const FitnessScreen(initialTab: 1)),
+                onHealthTap: () => _open(const FitnessScreen(initialTab: 2)),
               ),
             ],
           ),
@@ -394,50 +393,75 @@ class _OverviewTile extends StatelessWidget {
 }
 
 class _WorkoutHeatmap extends StatelessWidget {
-  const _WorkoutHeatmap({required this.start, required this.completedDays});
+  const _WorkoutHeatmap({
+    required this.month,
+    required this.today,
+    required this.completedDays,
+  });
 
-  final DateTime start;
+  final DateTime month;
+  final DateTime today;
   final Set<String> completedDays;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: _overviewGraph,
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Row(
-      children: List.generate(10, (week) {
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Column(
+  Widget build(BuildContext context) {
+    final firstWeekday = month.weekday % 7;
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final weekCount = (firstWeekday + daysInMonth + 6) ~/ 7;
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _overviewGraph,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: List.generate(
+          weekCount,
+          (week) => Expanded(
+            child: Row(
               children: List.generate(7, (weekday) {
-                final date = DateTime(
-                  start.year,
-                  start.month,
-                  start.day + week * 7 + weekday,
-                );
+                final day = week * 7 + weekday - firstWeekday + 1;
+                if (day < 1 || day > daysInMonth) {
+                  return const Expanded(child: SizedBox.expand());
+                }
+
+                final date = DateTime(month.year, month.month, day);
                 final key =
                     '${date.year.toString().padLeft(4, '0')}-'
                     '${date.month.toString().padLeft(2, '0')}-'
                     '${date.day.toString().padLeft(2, '0')}';
                 final completed = completedDays.contains(key);
+                final isToday =
+                    date.year == today.year &&
+                    date.month == today.month &&
+                    date.day == today.day;
                 return Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.all(2),
                     child: Tooltip(
                       message: completed
                           ? 'Workout completed on $key'
                           : 'No completed workout on $key',
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: completed
+                          color: isToday
+                              ? const Color(0xFFADD8E6)
+                              : completed
                               ? const Color(0xFF086AC7)
                               : const Color(0xFF8794A3),
                           borderRadius: BorderRadius.circular(3),
                         ),
-                        child: const SizedBox.expand(),
+                        child: Center(
+                          child: Text(
+                            '$day',
+                            style: TextStyle(
+                              color: isToday ? _overviewInk : Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -445,10 +469,10 @@ class _WorkoutHeatmap extends StatelessWidget {
               }),
             ),
           ),
-        );
-      }),
-    ),
-  );
+        ),
+      ),
+    );
+  }
 }
 
 class _MacroBars extends StatelessWidget {

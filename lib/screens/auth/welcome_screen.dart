@@ -1,7 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../fitness/fitness_screen.dart';
 import 'login_screen.dart';
 import 'registration_screen.dart';
 
@@ -76,12 +74,13 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     const Positioned(
-                      top: -10,
+                      top: -30,
                       right: -10,
-                      child: Icon(
-                        Icons.health_and_safety,
-                        color: Color(0xFF086AC7),
-                        size: 100,
+                      child: Image(
+                        image: AssetImage('web/icons/Logo.webp'),
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ],
@@ -149,32 +148,6 @@ class WelcomeScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (kDebugMode) ...[
-                  const SizedBox(height: 28),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const FitnessScreen(),
-                      ),
-                      (_) => false,
-                    ),
-                    icon: const Icon(Icons.bolt),
-                    label: const Text('Quick Login (Testing)'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white, width: 2),
-                      minimumSize: const Size(250, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
