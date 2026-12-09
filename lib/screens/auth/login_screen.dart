@@ -97,10 +97,11 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
             children: [
-              const Icon(
-                Icons.health_and_safety,
-                size: 78,
-                color: Color(0xFF0756A8),
+              const Image(
+                image: AssetImage('web/icons/Logo.webp'),
+                width: 150,
+                height: 150,
+                fit: BoxFit.contain,
               ),
               const SizedBox(height: 18),
               const Text(

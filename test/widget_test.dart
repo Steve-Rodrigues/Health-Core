@@ -48,6 +48,9 @@ void main() {
   testWidgets('overview shows Fitness, Nutrition, and Health summaries', (
     tester,
   ) async {
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final todayKey = _dateKey(now);
     await tester.pumpWidget(
       MaterialApp(
         home: OverviewScreen(
@@ -67,8 +70,11 @@ void main() {
     expect(find.text('Fitness'), findsOneWidget);
     expect(find.text('Nutrition'), findsOneWidget);
     expect(find.text('Health'), findsOneWidget);
+    expect(find.text(_monthTitle(now)), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('$daysInMonth'), findsOneWidget);
     final cells = tester.widgetList<Tooltip>(find.byType(Tooltip)).toList();
-    expect(cells, hasLength(70));
+    expect(cells, hasLength(daysInMonth));
     expect(
       cells.every(
         (cell) => cell.message?.startsWith('No completed workout') ?? false,
@@ -84,7 +90,16 @@ void main() {
     expect(
       (tester.widget<DecoratedBox>(firstCell).decoration as BoxDecoration)
           .color,
-      const Color(0xFF8794A3),
+      now.day == 1 ? const Color(0xFFADD8E6) : const Color(0xFF8794A3),
+    );
+    final todayCell = find.descendant(
+      of: find.byTooltip('No completed workout on $todayKey'),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(
+      (tester.widget<DecoratedBox>(todayCell).decoration as BoxDecoration)
+          .color,
+      const Color(0xFFADD8E6),
     );
     expect(tester.getSize(firstCell).width, greaterThan(0));
     expect(tester.getSize(firstCell).height, greaterThan(0));
@@ -95,8 +110,14 @@ void main() {
     tester,
   ) async {
     final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final todayKey = _dateKey(now);
-    final yesterdayKey = _dateKey(now.subtract(const Duration(days: 1)));
+    final emptyDate = DateTime(
+      now.year,
+      now.month,
+      now.day < daysInMonth ? now.day + 1 : now.day - 1,
+    );
+    final emptyKey = _dateKey(emptyDate);
     await tester.pumpWidget(
       MaterialApp(
         home: OverviewScreen(
@@ -111,11 +132,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(Tooltip), findsNWidgets(70));
+    expect(find.byType(Tooltip), findsNWidgets(daysInMonth));
     final completedTooltip = find.byTooltip('Workout completed on $todayKey');
-    final emptyTooltip = find.byTooltip(
-      'No completed workout on $yesterdayKey',
-    );
+    final emptyTooltip = find.byTooltip('No completed workout on $emptyKey');
     expect(completedTooltip, findsOneWidget);
     expect(emptyTooltip, findsOneWidget);
     expect(
@@ -129,7 +148,7 @@ void main() {
                   .decoration
               as BoxDecoration)
           .color,
-      const Color(0xFF086AC7),
+      const Color(0xFFADD8E6),
     );
     expect(
       (tester
@@ -253,3 +272,21 @@ String _dateKey(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
+
+String _monthTitle(DateTime date) {
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return '${months[date.month - 1]} ${date.year}';
+}
