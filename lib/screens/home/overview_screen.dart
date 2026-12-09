@@ -202,7 +202,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 6),
                     child: Text(
-                      '“Do Better”',
+                      '“Without health, Nothing else matters.”',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 15,
