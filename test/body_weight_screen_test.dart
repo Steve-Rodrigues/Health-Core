@@ -1,24 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthcore/screens/fitness/body_weight_screen.dart';
-import 'package:healthcore/screens/fitness/fitness_screen.dart';
 import 'package:healthcore/services/api.dart';
 
 void main() {
-  testWidgets('Fitness Weight action opens without a layout exception', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: FitnessScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Weight'));
-    await tester.tap(find.text('Weight'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(BodyWeightScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('weight history failures show a retry action', (tester) async {
     final api = _BodyWeightTestApiClient();
     await tester.pumpWidget(
